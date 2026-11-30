@@ -31,6 +31,9 @@ const TG_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const STAR_DIVIDER = `<svg class="divider" viewBox="0 0 320 40" aria-hidden="true" focusable="false"><line x1="20" y1="26" x2="80" y2="12"/><line x1="80" y1="12" x2="150" y2="28"/><line x1="150" y1="28" x2="220" y2="10"/><line x1="220" y1="10" x2="300" y2="24"/><circle cx="20" cy="26" r="3"/><circle cx="80" cy="12" r="2.5"/><circle cx="150" cy="28" r="3.5"/><circle cx="220" cy="10" r="2.5"/><circle cx="300" cy="24" r="3"/></svg>`;
 const PAGE_STARS = `<svg class="page-hero__stars" viewBox="0 0 300 200" aria-hidden="true" focusable="false"><g stroke="#e0cca9" stroke-width="1" opacity=".5"><line x1="30" y1="150" x2="90" y2="70"/><line x1="90" y1="70" x2="170" y2="100"/><line x1="170" y1="100" x2="230" y2="30"/><line x1="170" y1="100" x2="270" y2="150"/></g><g fill="#d4b574"><circle cx="30" cy="150" r="3.5"/><circle cx="90" cy="70" r="4.5"/><circle cx="170" cy="100" r="3"/><circle cx="230" cy="30" r="3.5"/><circle cx="270" cy="150" r="4"/></g></svg>`;
 
+// YouTube без важкого плеєра: обкладинка 1280×720 (WebP; якщо її немає — 480×360) з кнопкою, а iframe вставляє js/core.js після кліку
+const ytFacade = (id, title) => `<div class="video-card__frame"><button class="yt-facade" type="button" data-yt="${id}" data-title="${txt(title)}" aria-label="Відтворити відео: ${txt(title)}"><img src="https://i.ytimg.com/vi_webp/${id}/maxresdefault.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" onload="if(this.naturalWidth<200&&!this.dataset.fb){this.dataset.fb=1;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'}"><span class="yt-facade__play" aria-hidden="true"></span></button></div>`;
+
 // ---------------- Спільні шматки ----------------
 function head({ root, title, desc, path: p, ld = [], noindexNote = false, ogType = "website", extraHead = "" }) {
   const url = D.SITE + p;
@@ -75,10 +78,12 @@ function header(root, cur) {
   const a = (href, text, key) => `<li><a class="nav__link" href="${href}"${cur === key ? ' aria-current="page"' : ""}>${text}</a></li>`;
   return `<header class="site-header">
   <div class="container">
-    <a class="logo" href="${root || "./"}" aria-label="Dr. Prystaia — proctology, на головну"><img class="logo__img" src="${root}assets/img/logo-bone.png" width="800" height="341" alt="Dr. Prystaia — proctology"></a>
+    <a class="logo" href="${root || "./"}" aria-label="Dr. Prystaia — proctology, на головну"><img class="logo__img" src="${root}assets/img/logo-bone-400.webp" width="400" height="171" alt="Dr. Prystaia — proctology"></a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Меню"><span></span></button>
     <nav class="nav" id="site-nav" aria-label="Основна навігація">
       <ul class="nav__list">
+        ${a(root + "#about", "Про мене", "about")}
+        ${a(root + "#operations", "Операції", "operations")}
         ${a(root + "pryyom/", "Як проходить прийом", "pryyom")}
         ${a(root + "#prepare", "Підготовка", "prepare")}
         ${a(root + "#learn", "Вебінари", "learn")}
@@ -105,7 +110,7 @@ function footer(root) {
   <div class="container">
     <div class="footer-grid">
       <div>
-        <a class="logo" href="${root || "./"}" aria-label="На головну"><img class="logo__img" src="${root}assets/img/logo-bone.png" width="800" height="341" alt="Dr. Prystaia — proctology"></a>
+        <a class="logo" href="${root || "./"}" aria-label="На головну"><img class="logo__img" src="${root}assets/img/logo-bone-400.webp" width="400" height="171" alt="Dr. Prystaia — proctology"></a>
         <p style="margin-top:1rem;max-width:26rem;color:var(--muted-on-dark)">Анастасія Пристая — лікар-хірург, колопроктолог. Очні консультації в Києві, онлайн-бесіди в Telegram.</p>
         <p style="margin-top:.75rem"><a class="ig-link" href="${D.IG}" rel="noopener" target="_blank">${IG_ICON}<span class="ig-nick">@dr.anastasiia_prystaia</span></a></p>
         <p style="margin-top:.75rem;max-width:26rem">${D.DIARY_URL ? `<a class="ig-link" href="${D.DIARY_URL}" rel="noopener" target="_blank">${TG_ICON}<span class="ig-nick">Telegram: «Щоденник проктолога»</span></a>` : `<span class="ph">[ПОСИЛАННЯ НА TELEGRAM-КАНАЛ]</span> Telegram: «Щоденник проктолога»`}<br><small style="color:var(--muted-on-dark)">Не для слабкодухих.</small></p>
@@ -240,7 +245,7 @@ ${A.stats.map((x) => `          <li><b>${txt(x.value)}</b><span>${rich(x.text)}<
 ${A.facts.map((x) => `          <div><dt>${txt(x.title)}</dt><dd>${rich(x.text)}</dd></div>`).join("\n")}
         </dl>` : "";
   const book = `
-        <div class="book" data-reveal>${fs.existsSync(path.join(OUT, "assets/img/book-cover.webp")) ? `<img class="book__cover" src="assets/img/book-cover.webp" alt="Обкладинка книги «Треба трошки потерпіти»" loading="lazy" decoding="async">` : ""}<div><p class="kicker">Книга</p><h3>«Треба трошки потерпіти»</h3><p>Я — авторка цієї книги.</p>${D.BOOK_URL ? `<p><a class="btn btn--sm" href="${D.BOOK_URL}" target="_blank" rel="noopener">Купити у «Віхолі» ${ARROW}</a></p>` : `<p><span class="ph">[ПОСИЛАННЯ НА КНИГУ У «ВІХОЛІ»]</span></p>`}</div></div>`;
+        <div class="book" data-reveal>${fs.existsSync(path.join(OUT, "assets/img/book-cover.webp")) ? `<img class="book__cover" src="assets/img/book-cover-240.webp" width="240" height="328" alt="Обкладинка книги «Треба трошки потерпіти»" loading="lazy" decoding="async">` : ""}<div><p class="kicker">Книга</p><h3>«Треба трошки потерпіти»</h3><p>Я — авторка цієї книги.</p>${D.BOOK_URL ? `<p><a class="btn btn--sm" href="${D.BOOK_URL}" target="_blank" rel="noopener">Купити у «Віхолі» ${ARROW}</a></p>` : `<p><span class="ph">[ПОСИЛАННЯ НА КНИГУ У «ВІХОЛІ»]</span></p>`}</div></div>`;
   const B = D.BOOKING;
   const IP = B.inperson;
 
@@ -255,21 +260,21 @@ ${A.facts.map((x) => `          <div><dt>${txt(x.title)}</dt><dd>${rich(x.text)}
       <p class="hero__lede" data-reveal style="--d:.3s"><span>Консультую без&nbsp;сорому, без&nbsp;болю, комфортно та&nbsp;приватно.</span> <span>Чоловіків та жінок 18 – 100+ років.</span></p>
       <p class="hero__more" data-reveal style="--d:.38s"><span>Оперую весь обсяг проктологічних втручань останні 15 років,</span> <span>виконую 300+ операцій на рік, але <strong>ЗАВЖДИ ПО ПОКАЗАХ</strong>.</span></p>
       <p class="hero__quote" data-reveal style="--d:.42s">Краща операція це та, яку вдалось не зробити.</p>
-      <div class="hero__meta">
-        <p class="hero__where" data-reveal style="--d:.46s">Приймаю в Києві, очно та онлайн.</p>
-        <p class="hero__ig" data-reveal style="--d:.5s"><a class="ig-link" href="${D.IG}" rel="noopener" target="_blank">${IG_ICON}<span class="ig-nick">@dr.anastasiia_prystaia</span></a></p>
-      </div>
       <div class="hero__cta" data-reveal style="--d:.45s">
         <a class="btn" href="#zapys">Записатись на консультацію</a>
         <a class="btn btn--ghost" href="#learn">Придбати вебінари</a>
       </div>
+      <div class="hero__meta">
+        <p class="hero__where" data-reveal style="--d:.46s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Приймаю в Києві, очно та онлайн.</p>
+        <p class="hero__ig" data-reveal style="--d:.5s"><a class="ig-link" href="${D.IG}" rel="noopener" target="_blank">${IG_ICON}<span class="ig-nick">@dr.anastasiia_prystaia</span></a></p>
+        <p class="hero__ig" data-reveal style="--d:.54s"><a class="ig-link" href="${D.DIARY_URL}" rel="noopener" target="_blank">${TG_ICON}<span class="ig-nick">Telegram-канал «Щоденник проктолога»</span></a> <small class="hero__tg-note">— не для слабкодухих</small></p>
+      </div>
     </div>
     <figure class="hero__figure" data-reveal style="--d:.2s">
       <picture>
-        <source type="image/webp" srcset="assets/img/hero-cap-640.webp 640w, assets/img/hero-cap-1080.webp 1080w" sizes="(min-width: 900px) 520px, 100vw">
-        <img src="assets/img/hero-cap-1080.webp" width="1080" height="1080" alt="Анастасія Пристая в лайм-зеленій хірургічній шапочці, синій формі та лаймових рукавичках" fetchpriority="high" decoding="async">
+        <source type="image/webp" srcset="assets/img/hero-mirror-560.webp 560w, assets/img/hero-mirror-960.webp 960w" sizes="(min-width: 900px) 520px, 100vw">
+        <img src="assets/img/hero-mirror-960.webp" width="960" height="1280" alt="Анастасія Пристая перед операцією біля дзеркала, у квітчастій шапочці й масці" fetchpriority="high" decoding="async">
       </picture>
-      <figcaption>15 років у проктології. 300+ операцій на рік — завжди за показами</figcaption>
     </figure>
   </div>
 </section>
@@ -445,9 +450,24 @@ ${A.facts.map((x) => `          <div><dt>${txt(x.title)}</dt><dd>${rich(x.text)}
       <h2 id="ops-title" data-mask>Операції та процедури, які я <em>виконую</em></h2>
       <p>Оперую весь обсяг проктологічних втручань, але завжди по показах: метод я обираю індивідуально, під вашу ситуацію.</p>
     </div>
-    <p class="ops-lead"><strong>Маю один з найбільших досвідів лікування ректовагінальних нориць та OASIS</strong> (акушерської травми анального сфінктера).</p>
+    <p class="ops-lead"><strong>Маю один з найбільших досвідів лікування ректовагінальних нориць та OASIS</strong> (Obstetric Anal Sphincter Injuries, акушерські ушкодження анального сфінктера).</p>
     <div class="ops-grid">
-${D.OPS.map(([t, l], i) => `      <details class="ops"><summary>${t}</summary><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul></details>`).join("\n")}
+${D.OPS.map(([t, l], i) => `      <details class="ops${i === 0 ? " ops--olive" : ""}"><summary>${t}</summary><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul>${t === "Геморой" ? `<p class="ops__more">Щоб краще розібратись у проблемі геморою, запрошую переглянути лекцію — <button type="button" class="ops__link" data-wopen="w-gemoroi">вебінар «Геморой»</button>.</p>` : ""}</details>`).join("\n")}
+    </div>
+    <div class="or-photos">
+      <figure data-reveal><img src="assets/img/or-01-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая перед операцією біля дзеркала"></figure>
+      <figure data-reveal style="--d:.08s"><img src="assets/img/or-02-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая оперує в квітчастій шапочці"></figure>
+      <figure data-reveal style="--d:.16s"><img src="assets/img/or-03-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая під час операції"></figure>
+      <figure data-reveal><img src="assets/img/or-04-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая оперує разом з асистенткою"></figure>
+      <figure data-reveal style="--d:.08s"><img src="assets/img/or-05-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая в операційній"></figure>
+      <figure data-reveal style="--d:.16s"><img src="assets/img/or-06-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая оперує в хірургічній оптиці"></figure>
+      <figure data-reveal><img src="assets/img/or-07-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая під час операції"></figure>
+      <figure data-reveal style="--d:.08s"><img src="assets/img/or-08-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая під час операції"></figure>
+      <figure data-reveal style="--d:.16s"><img src="assets/img/or-09-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая з колегами під час операції"></figure>
+      <figure data-reveal><img src="assets/img/or-10-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая оперує в квітчастій шапочці"></figure>
+      <figure data-reveal style="--d:.08s"><img src="assets/img/or-11-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая під час операції, крупний план"></figure>
+      <figure data-reveal style="--d:.16s"><img src="assets/img/or-12-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая в операційній у хірургічній оптиці"></figure>
+      <figure data-reveal><img src="assets/img/or-13-800.webp" width="800" height="1066" loading="lazy" decoding="async" alt="Анастасія Пристая в операційній у хірургічному халаті й масці"></figure>
     </div>
   </div>
 </section>
@@ -525,7 +545,7 @@ ${D.OPS.map(([t, l], i) => `      <details class="ops"><summary>${t}</summary><u
       ${D.MEDIA.map((m, i) => {
         const yt = ytId(m.url);
         const frame = yt
-          ? `<div class="video-card__frame"><iframe src="https://www.youtube-nocookie.com/embed/${yt}" title="${txt(m.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`
+          ? `${ytFacade(yt, m.title)}`
           : m.image
             ? `<div class="video-card__frame video-card__frame--img"><img src="${asset(R, m.image)}" alt="" loading="lazy" decoding="async"></div>`
             : "";
@@ -568,7 +588,9 @@ ${D.OPS.map(([t, l], i) => `      <details class="ops"><summary>${t}</summary><u
         <address>${IP.map_url ? `<a href="${esc(IP.map_url)}" target="_blank" rel="noopener">${txt(IP.address)}</a>` : txt(IP.address)}</address>
         <div class="path__phones">
           ${D.PHONES.map((p) => `<a class="tel" href="tel:${p.tel}">${PHONE}<span>${p.label}</span></a>`).join("\n          ")}
+          <a class="tel" href="${D.OLYMED_BOT}" rel="noopener" target="_blank">${TG_ICON}<span>Чат-бот клініки</span></a>
         </div>
+        <p class="note">Запис — по вказаному телефону або через чат-бот.</p>
         <p class="note"><strong>Під час запису уточніть, що вам саме до Анастасії Пристаї.</strong> Клініка працює: ${txt(D.CLINIC_HOURS)}.</p>${IP.schedule.length ? `
         <dl class="schedule">
 ${IP.schedule.map((r) => `          <div><dt>${txt(r.day)}</dt><dd>${txt(r.time)}${r.place ? `<span>${txt(r.place)}</span>` : ""}</dd></div>`).join("\n")}
@@ -751,7 +773,7 @@ function online() {
       <li data-reveal><div><h3>Оплата й анкета</h3><p>Асистент надасть рахунок ФОП (усі податки сплачуються) і посилання на анкету. Потім — посилання на Telegram.</p></div></li>
       <li data-reveal><div><h3>Спілкуємось у Telegram письмово</h3><p>Зустрічі відбуваються у форматі вільного листування. Тривалість — ${txt(ONLINE.duration)}. Я можу відповідати із затримкою — не ображайтесь, робота :)</p></div></li>
       <li data-reveal><div><h3>Після бесіди</h3><p>Уточнювальні питання можна поставити протягом 7 днів після консультації. Потім я для себе видаляю бесіду. При необхідності вас запишуть на очний огляд або операцію.</p></div></li>
-      <li data-reveal><div><h3>Складний випадок</h3><p>Якщо ваш випадок складний і потребує ретельнішого обговорення, можливий Zoom-формат. Його запропонують після анкетування.</p></div></li>
+      <li class="steps-long__bonus" data-reveal><div><h3><span>Плюшка онлайну</span></h3><p>Якщо Вам потрібна очна консультація з приводу важкого випадку або оперативне втручання — будете записані без черги.</p></div></li>
     </ol>
   </div>
 </section>
@@ -774,7 +796,7 @@ function online() {
         <p><strong>Підходить, якщо ви:</strong></p>
         <ul class="bullets"><li>бажаєте отримати другу думку;</li><li>перебуваєте за кордоном;</li><li>вже маєте діагноз, але хочете знати про нього більше;</li><li>хочете обговорити призначене лікування.</li></ul>
         <p><strong>Не підходить:</strong></p>
-        <ul class="bullets"><li>пацієнтам, які перебувають на стаціонарному лікуванні;</li><li>якщо ситуація невідкладна (сильний різкий біль, висока температура, кровотеча, що не вщухає): тоді — 103 або 112, або приймальне відділення;</li><li>якщо вам потрібен огляд: його онлайн не замінити.</li></ul>
+        <ul class="bullets"><li>хто знаходиться в стаціонарі;</li><li>кому потрібна консультація лікаря для МСЕК, довідка в пологовий тощо;</li><li>для пацієнтів з вираженою раптовою кровотечею (діарея кров'ю, згустками).</li></ul>
       </div>
     </div>
   </div>
@@ -807,7 +829,7 @@ function interviu() {
   const cards = D.INTERVIEWS.map((m, i) => {
     const yt = ytId(m.url);
     return `<figure class="video-card" data-reveal${i ? ` style="--d:${(i % 3) * 0.08}s"` : ""}>
-        ${yt ? `<div class="video-card__frame"><iframe src="https://www.youtube-nocookie.com/embed/${yt}" title="${txt(m.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>` : ""}
+        ${yt ? `${ytFacade(yt, m.title)}` : ""}
         <figcaption><strong>${txt(m.title)}</strong>${m.source ? `<span class="small">${txt(m.source)}</span>` : ""}<a class="btn btn--sm video-card__watch" href="${esc(m.url)}" rel="noopener" target="_blank">Дивитись на YouTube</a></figcaption>
       </figure>`;
   }).join("\n      ");

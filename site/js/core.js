@@ -27,6 +27,16 @@
     window.matchMedia("(min-width: 900px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
   }
 
+  // ---------- «Записатись»: одразу перекидає до блоку запису, без прокручування ----------
+  d.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href$="#zapys"]');
+    const target = d.getElementById("zapys");
+    if (!a || !target || a.pathname !== location.pathname) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: "instant", block: "start" });
+    history.replaceState(null, "", "#zapys");
+  });
+
   // ---------- «Маска»: слова заголовків виїжджають знизу ----------
   const split = (el) => {
     let i = 0;
@@ -91,4 +101,29 @@
   };
   ["pointerdown", "touchstart", "focusin", "mouseover", "click"].forEach((ev) =>
     document.addEventListener(ev, (e) => { const a = e.target.closest && e.target.closest("a[data-tg]"); if (a) arm(a); }, { passive: true, capture: true }));
+})();
+
+// YouTube: справжній плеєр вантажиться лише після натискання на обкладинку
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest(".yt-facade");
+  if (!b) return;
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube-nocookie.com/embed/" + b.dataset.yt + "?autoplay=1";
+  f.title = b.dataset.title || "Відео";
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  b.replaceWith(f);
+});
+
+// Після оновлення сторінки — завжди на самий верх (а не туди, де гортали, чи до якоря з адреси)
+(() => {
+  const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  const isReload = nav ? nav.type === "reload" : performance.navigation && performance.navigation.type === 1;
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  if (!isReload) return;
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  const top = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  top();
+  addEventListener("load", top, { once: true });
 })();
